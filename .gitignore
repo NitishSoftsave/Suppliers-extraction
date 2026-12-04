@@ -1,0 +1,19 @@
+# secrets (API keys) - never commit
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# node / vite
+node_modules/
+dist/
+.vite/
+
+# local tooling, logs, test outputs
+.claude/settings.local.json
+*.log
+backend/tests/*.json

@@ -1,0 +1,55 @@
+body { font-family: system-ui, sans-serif; background: #f4f6f8; color: #1d2733; margin: 0; }
+.container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+.card { background: #fff; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+textarea, select, input { font: inherit; padding: 8px; border: 1px solid #c8d0d8; border-radius: 6px; }
+.row { display: flex; gap: 16px; align-items: flex-end; margin-top: 12px; flex-wrap: wrap; }
+button { background: #1f6feb; color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font: inherit; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e6eaee; vertical-align: top; }
+h2 small, .muted { color: #6b7785; font-weight: 400; }
+.error { color: #c62828; }
+.container { max-width: 1400px; }
+label.check { flex-direction: row; align-items: center; font-weight: 400; }
+.table-wrap { overflow-x: auto; }
+.small { font-size: 12px; }
+.terms { margin-top: -6px; font-size: 13px; }
+.mono { font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
+.score { display: inline-block; min-width: 32px; text-align: center; border-radius: 10px; padding: 2px 6px; font-weight: 700; }
+.score.hi { background: #d8f3dc; color: #1b5e20; }
+.score.mid { background: #fff3cd; color: #7a5a00; }
+.score.lo { background: #fde2e1; color: #8a1c1c; }
+.flag { display: inline-block; background: #eef2f6; border-radius: 4px; padding: 1px 6px; margin: 0 4px 4px 0; font-size: 12px; white-space: nowrap; }
+.src { margin-right: 6px; }
+.viewtoggle { margin-left: 16px; }
+.viewtoggle button { background: #eef2f6; color: #1d2733; padding: 4px 10px; margin-left: 4px; font-size: 13px; }
+.viewtoggle button.on { background: #1f6feb; color: #fff; }
+td.cap { min-width: 260px; max-width: 360px; }
+.cap .small { margin-top: 3px; }
+.evidence { font-style: italic; color: #44515e; }
+.capbadge { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+.capbadge.confirmed { background: #d8f3dc; color: #1b5e20; }
+.capbadge.likely { background: #fff3cd; color: #7a5a00; }
+.capbadge.unverified { background: #eef2f6; color: #44515e; }
+.capbadge.no { background: #fde2e1; color: #8a1c1c; }
+.modetoggle { margin: 0 0 12px; font-size: 14px; }
+button.secondary { background: #eef2f6; color: #1d2733; }
+.filebtn { display: inline-block; flex-direction: row; background: #1f6feb; color: #fff; border-radius: 6px; padding: 10px 18px; cursor: pointer; font-weight: 400; }
+.imgrow { display: flex; gap: 20px; margin-top: 12px; flex-wrap: wrap; }
+.dropzone { flex: 0 0 320px; max-width: 100%; height: 260px; border: 2px dashed #c8d0d8; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fafbfc; }
+.dropzone img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.review { flex: 1 1 360px; min-width: 0; }
+.camera { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.camera video { width: 100%; max-width: 480px; border-radius: 8px; background: #000; }
+.kind { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.kind.product, .kind.machinery { background: #d8f3dc; color: #1b5e20; }
+.kind.not_manufacturing { background: #fde2e1; color: #8a1c1c; }
+.chip { background: #eef2f6; color: #1d2733; padding: 3px 10px; margin: 0 6px 6px 0; border-radius: 12px; font-size: 12px; }
+.linkbtn { background: none; color: #1f6feb; padding: 0; text-decoration: underline; }
+.chips { margin-top: 10px; font-size: 14px; }
+.loc-chip { display: inline-block; background: #e3edff; color: #123a7a; border-radius: 12px; padding: 2px 4px 2px 10px; margin: 0 6px 4px 0; font-size: 13px; font-weight: 600; }
+.loc-chip.city { background: #e6f6ec; color: #14532d; }
+h2 .loc-chip { margin-left: 10px; padding-right: 10px; vertical-align: middle; }
+.loc-chip button { background: none; color: inherit; padding: 0 6px; font-size: 14px; }
+pre { background: #111; color: #ddd; padding: 12px; border-radius: 6px; overflow: auto; }
