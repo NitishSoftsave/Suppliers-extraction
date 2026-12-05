@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { Camera, Landmark, MapPin, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Type, X } from "lucide-react";
+import { Camera, Landmark, ListFilter, MapPin, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Type, X } from "lucide-react";
 import MultiSelect from "./MultiSelect.jsx";
 import { Button, IconButton, ICON, InfoTip, Segmented, Switch } from "./ui.jsx";
 import { DEFAULT_FORM, activeSearchFilters, parseProducts } from "../lib.js";
@@ -42,46 +42,51 @@ export default function SearchPanel({ form, patch, states, cities, running, open
     <aside className={`panel ${open ? "open" : ""}`} aria-label="Search and filters">
       <form onSubmit={onSubmit} style={{ display: "contents" }}>
         <div className="panel-head">
-          <h2 className="panel-title"><SlidersHorizontal size={ICON.lg} /> Search {active.length > 0 && <span className="count-pill" title="Active filters">{active.length}</span>}</h2>
+          <h2 className="panel-title">
+            <span className="panel-title-ico"><SlidersHorizontal size={ICON.md} /></span>
+            Search
+            {active.length > 0 && <span className="count-pill" title="Active filters">{active.length}</span>}
+          </h2>
           <span style={{ display: "flex", gap: 4 }}>
-            {active.length > 0 && <Button variant="ghost" size="sm" icon={RotateCcw} onClick={clearAll}>Clear</Button>}
+            {active.length > 0 && <Button variant="ghost" size="sm" icon={RotateCcw} onClick={clearAll}>Reset</Button>}
             <span className="menu-btn"><IconButton icon={X} label="Close panel" onClick={onClose} /></span>
           </span>
         </div>
 
-        <div className="panel-body">
+        <div className="panel-modes">
           <Segmented full label="Search by" options={MODES} value={form.mode} onChange={(mode) => patch({ mode })} />
+        </div>
 
+        <div className="panel-body">
           {form.mode === "text" && (
             <div className="field">
               <label className="field-label" htmlFor="products">
-                <span>Products to source</span>
-                <span className="field-hint">{lines} {lines === 1 ? "product" : "products"}</span>
+                <span className="field-label-main">Products to source <InfoTip text="One product per line. Put a place in the line (“Forgings in Pune”) to override the location below." /></span>
+                <span className="field-count">{lines} {lines === 1 ? "product" : "products"}</span>
               </label>
               <textarea id="products" ref={area} className="textarea" rows={3} title="Ctrl+Enter to search" value={form.productsText}
                         placeholder={"Ring rolling\nForgings in Pune\nSteel sheets in Karnataka or Maharashtra"}
                         onChange={(e) => patch({ productsText: e.target.value })}
                         onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") onSubmit(e); }} />
               {repeats > 0 && <span className="field-hint field-warn">{repeats} repeated {repeats === 1 ? "line is" : "lines are"} ignored.</span>}
-              <span className="field-hint">One per line. A place in the line (“Forgings in Pune”) overrides the location below.</span>
+              <span className="field-hint">One product per line</span>
             </div>
           )}
 
           <div className="panel-group">
-            <div className="group-title"><MapPin size={ICON.sm} /> Location</div>
+            <div className="group-title"><MapPin size={ICON.sm} /> Location <InfoTip text="A city inside a chosen state searches only that city." /></div>
             <MultiSelect label="States (any of)" icon={Landmark} options={states} value={form.states}
                          onChange={(v) => patch({ states: v })} placeholder="All India" />
             <MultiSelect label="Cities (any of)" icon={MapPin} options={cities} value={form.cities} creatable
                          onChange={(v) => patch({ cities: v })} placeholder="Search or type a city" />
-            <span className="field-hint">A city inside a chosen state searches only that city.</span>
           </div>
 
           <div className="panel-group">
-            <div className="group-title">Results</div>
+            <div className="group-title"><ListFilter size={ICON.sm} /> Results</div>
             <div className="field-row">
               <label className="field-label" htmlFor="limit">
-                <span>Suppliers per product</span>
-                <span className="field-hint">1 to 50</span>
+                <span className="field-label-main">Suppliers per product</span>
+                <span className="field-hint">Between 1 and 50</span>
               </label>
               <div className="stepper">
                 <button type="button" aria-label="Fewer suppliers" disabled={Number(form.limit) <= 1} onClick={() => setLimit(Number(form.limit) - 1)}><Minus size={ICON.md} /></button>
@@ -91,7 +96,7 @@ export default function SearchPanel({ form, patch, states, cities, running, open
                 <button type="button" aria-label="More suppliers" disabled={Number(form.limit) >= 50} onClick={() => setLimit(Number(form.limit) + 1)}><Plus size={ICON.md} /></button>
               </div>
             </div>
-            <div>
+            <div className="switch-list">
               <Switch checked={form.verifiedOnly} onChange={(v) => patch({ verifiedOnly: v })} title="Website-verified only"
                       info="Only companies whose own website shows they make this product, and that have a phone or email."
                       description="Highest quality, fewer results" />

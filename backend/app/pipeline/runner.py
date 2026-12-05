@@ -15,6 +15,7 @@ import logging
 import time
 
 import httpx
+from openai import AuthenticationError
 
 from ..config import settings
 from ..schemas import Job, ProductProfile, ProductResult, Supplier
@@ -280,6 +281,18 @@ async def _run_product(client, sem, job: Job, idx: int) -> None:
     job.log.append(f"[{product}] done: {len(res.suppliers)} suppliers")
 
 
+async def _check_openai_key() -> None:
+    """Fail fast when OpenAI rejects the key. Every AI step swallows its own errors, so without this a
+    bad key just ends as "0 suppliers found" with nothing telling the user why."""
+    try:
+        await extractor._get_client().models.list()
+    except AuthenticationError as e:  # 401 only: other errors (network, restricted key) are not fatal here
+        raise RuntimeError("OpenAI rejected the API key (401 Incorrect API key). Fix OPENAI_API_KEY in "
+                           "backend/.env, then restart the backend.") from e
+    except Exception as e:
+        log.warning("OpenAI key pre-check skipped: %s", e)
+
+
 async def run_job(job: Job) -> None:
     with usage.track(job.usage or usage.new_usage()) as u:
         job.usage = u
@@ -292,6 +305,7 @@ async def _run_job(job: Job) -> None:
     try:
         if not settings.serper_configured or not settings.openai_configured:
             raise RuntimeError("SERPER_API_KEY / OPENAI_API_KEY not set in backend/.env")
+        await _check_openai_key()
         sem = asyncio.Semaphore(settings.max_concurrency)  # shared across products
         async with httpx.AsyncClient(timeout=30) as client:
             outcomes = await asyncio.gather(

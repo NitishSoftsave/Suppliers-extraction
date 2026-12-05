@@ -26,13 +26,14 @@ const initials = (name) => {
   return ((words[0]?.[0] || name[0] || "?") + (words[1]?.[0] || "")).toUpperCase();
 };
 const hueOf = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+// Brand-only monogram colours (navy tones plus one deep orange), picked stably from the company name.
+const AVATAR_TONES = ["#202020", "#363636", "#4a4a4a", "#171717", "#5a4a2a", "#8a6a22"];
 
-/** Company monogram: initials on a gradient that is stable per company name (no logos are fetched). */
+/** Company monogram: initials on a brand colour that is stable per company name (no logos are fetched). */
 export function Avatar({ name, size }) {
-  const h = hueOf(name);
+  const tone = AVATAR_TONES[hueOf(name) % AVATAR_TONES.length];
   return (
-    <span className={`avatar ${size === "lg" ? "avatar-lg" : ""}`} aria-hidden="true"
-          style={{ background: `linear-gradient(135deg, hsl(${h} 72% 52%), hsl(${(h + 48) % 360} 72% 42%))` }}>
+    <span className={`avatar ${size === "lg" ? "avatar-lg" : ""}`} aria-hidden="true" style={{ background: tone }}>
       {initials(name)}
     </span>
   );
@@ -62,18 +63,42 @@ export function ScoreBadge({ score, size }) {
 }
 
 /** Phone / email / website row with a copy button. Missing values show "Not available", never a guess. */
-export function Contact({ kind, value }) {
+/** "+91 99879 95568; +91 88501 93586" -> two numbers (a single `tel:` link cannot dial both). */
+const phoneParts = (v) => {
+  const parts = v.split(/\s*(?:;|,|\/|\bor\b)\s*/i).map((x) => x.trim()).filter(Boolean);
+  return parts.length ? parts : [v];
+};
+const telHref = (v) => `tel:${v.replace(/[^\d+]/g, "")}`;
+
+/** `detailed` (drawer): labelled row with an icon tile and every phone number on its own line. Default: compact row for cards. */
+export function Contact({ kind, value, detailed = false }) {
   const cfg = {
-    phone: { icon: Phone, href: value && `tel:${value.replace(/[^\d+]/g, "")}`, label: "phone number", none: "No phone listed", text: value },
-    email: { icon: Mail, href: value && `mailto:${value}`, label: "email address", none: "No email listed", text: value },
-    website: { icon: Globe, href: value, label: "website address", none: "No website", text: value && hostOf(value) },
+    phone: { icon: Phone, title: "Phone", href: value && telHref(phoneParts(value)[0]), label: "phone number", none: "No phone listed", text: value },
+    email: { icon: Mail, title: "Email", href: value && `mailto:${value}`, label: "email address", none: "No email listed", text: value },
+    website: { icon: Globe, title: "Website", href: value, label: "website address", none: "No website", text: value && hostOf(value) },
   }[kind];
   const Icon = cfg.icon;
+  const external = kind === "website" ? { target: "_blank", rel: "noreferrer" } : {};
+
+  if (detailed) {
+    return (
+      <div className={`contact contact-lg ${value ? "" : "missing"}`}>
+        <span className="contact-ico"><Icon size={ICON.md} /></span>
+        <div className="contact-body">
+          <span className="contact-label">{cfg.title}</span>
+          {!value && <span className="contact-val">{cfg.none}</span>}
+          {value && kind === "phone" && phoneParts(value).map((n) => <a key={n} href={telHref(n)} title={`Call ${n}`}>{n}</a>)}
+          {value && kind !== "phone" && <a href={cfg.href} {...external} title={value}>{cfg.text}</a>}
+        </div>
+        {value && <CopyButton value={value} label={`Copy ${cfg.label}`} />}
+      </div>
+    );
+  }
   if (!value) return <div className="contact missing"><Icon size={ICON.md} /><span className="contact-val">{cfg.none}</span></div>;
   return (
     <div className="contact">
       <Icon size={ICON.md} />
-      <a href={cfg.href} {...(kind === "website" ? { target: "_blank", rel: "noreferrer" } : {})} title={value}>{cfg.text}</a>
+      <a href={cfg.href} {...external} title={value}>{cfg.text}</a>
       <CopyButton value={value} label={`Copy ${cfg.label}`} />
     </div>
   );

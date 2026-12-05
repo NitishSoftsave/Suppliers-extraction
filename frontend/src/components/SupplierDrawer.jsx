@@ -192,9 +192,9 @@ export default function SupplierDrawer({ s, jobId, product, done, onClose }) {
               <section className="dsec">
                 <h3>Get in touch</h3>
                 <div className="contact-stack">
-                  <Contact kind="phone" value={s.phone} />
-                  <Contact kind="email" value={s.email} />
-                  <Contact kind="website" value={s.website} />
+                  <Contact detailed kind="phone" value={s.phone} />
+                  <Contact detailed kind="email" value={s.email} />
+                  <Contact detailed kind="website" value={s.website} />
                 </div>
                 {s.contact_source && <p className="src-note"><ShieldCheck size={ICON.sm} />Contacts verified from: {s.contact_source}</p>}
               </section>

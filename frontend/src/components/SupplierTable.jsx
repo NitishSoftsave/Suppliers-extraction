@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Calendar, ChevronsDown, ExternalLink, Globe, Mail, MapPin, PanelRightOpen, Phone } from "lucide-react";
+import ActionMenu from "./ActionMenu.jsx";
 import { Avatar, CapabilityBadge, ScoreBadge } from "./SupplierBits.jsx";
-import { CopyButton, ICON, IconButton } from "./ui.jsx";
+import { CopyButton, ICON } from "./ui.jsx";
 import { hostOf, locationOf, splitPhones } from "../lib.js";
 
 /** One contact line (icon, link, optional "+N", copy button). Missing values read "No phone listed", never a guess. */
@@ -29,7 +30,7 @@ export default function SupplierTable({ rows, onOpen }) {
     if (!el) return;
     const left = el.scrollLeft > 1;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-    const scrolls = el.scrollHeight > el.clientHeight + 1; // more rows than fit in the 5-row window
+    const scrolls = el.scrollHeight > el.clientHeight + 1; // more rows than fit in the 7-row window
     const more = scrolls && el.scrollTop + el.clientHeight < el.scrollHeight - 2;
     setEdge((e) => (e.left === left && e.right === right && e.more === more && e.scrolls === scrolls ? e : { left, right, more, scrolls }));
   }, []);
@@ -60,7 +61,7 @@ export default function SupplierTable({ rows, onOpen }) {
               <th scope="col" className="c-score">Score</th>
               <th scope="col" className="c-loc">Location</th>
               <th scope="col" className="c-contact">Contact</th>
-              <th scope="col" className="c-act"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="c-act">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -95,8 +96,10 @@ export default function SupplierTable({ rows, onOpen }) {
                     <Line icon={Mail} value={s.email} shown={s.email} href={`mailto:${s.email}`} copyLabel="Copy email address" none="No email listed" />
                   </td>
                   <td className="c-act">
-                    <IconButton icon={PanelRightOpen} label="View details" onClick={() => onOpen(s)} />
-                    {s.website && <IconButton icon={ExternalLink} label="Open website" onClick={() => window.open(s.website, "_blank", "noopener")} />}
+                    <ActionMenu label={`Actions for ${s.name}`} items={[
+                      { label: "View details", icon: PanelRightOpen, onSelect: () => onOpen(s) },
+                      ...(s.website ? [{ label: "Open website", icon: ExternalLink, onSelect: () => window.open(s.website, "_blank", "noopener") }] : []),
+                    ]} />
                   </td>
                 </tr>
               );

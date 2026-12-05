@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpDown, BadgeCheck, CircleAlert, CircleCheck, CircleX, Inbox,
   LayoutGrid, ListFilter, Loader2, MapPin, RotateCcw, Search, SearchX, SlidersHorizontal, Table2, Terminal, X,
@@ -12,6 +12,7 @@ import { useDebounce } from "../hooks.js";
 import { BUSINESS, CAPABILITY, DEFAULT_RF, SORTS, activeResultFilters, applyResultFilters } from "../lib.js";
 
 const PAGE = 10;
+const COMPLETE_HIDE_MS = 3000; // how long "Search complete" stays before it disappears
 const SORT_ICON = { best: BadgeCheck, score: ArrowDownWideNarrow, name: ArrowDownAZ };
 
 /* ------------------------------------------------------------------ status */
@@ -23,6 +24,21 @@ export function StatusBar({ job }) {
   const last = job.log[job.log.length - 1];
   const Icon = live ? Loader2 : job.status === "completed" ? CircleCheck : CircleX;
   const pct = live ? Math.max(8, (done / Math.max(total, 1)) * 100) : 100;
+
+  // "Search complete" is only a confirmation: show it briefly after a search we watched finish, then remove it.
+  // A finished job restored on page load (never seen running) shows nothing. Failures stay visible.
+  const completed = job.status === "completed";
+  const seenLive = useRef(live);
+  if (live) seenLive.current = true;
+  const [gone, setGone] = useState(false);
+  useEffect(() => { if (live) setGone(false); }, [live]);
+  useEffect(() => {
+    if (!completed || !seenLive.current) return undefined;
+    const t = setTimeout(() => setGone(true), COMPLETE_HIDE_MS);
+    return () => clearTimeout(t);
+  }, [completed, job.id]);
+  if (completed && (gone || !seenLive.current)) return null;
+
   return (
     <div className="statusbar" role="status" aria-live="polite">
       <div className="st-main">
@@ -157,14 +173,14 @@ function FilterBar({ rf, setRf, view, setView, stateOptions, shown, total }) {
 }
 
 /* ------------------------------------------------------- one product section */
-function ProductSection({ result, index, jobId, rf, view, onOpen, clearFilters, noFilters, footer }) {
+function ProductSection({ result, index, jobId, rf, view, onOpen, clearFilters, noFilters, footer, failed }) {
   const [visible, setVisible] = useState(PAGE);
   const sig = JSON.stringify(rf);
   useEffect(() => setVisible(PAGE), [sig]);
 
   const rows = useMemo(() => applyResultFilters(result.suppliers, rf), [result.suppliers, rf]);
   const shown = rows.slice(0, visible).map((s) => ({ s, rank: result.suppliers.indexOf(s) + 1 }));
-  const searching = !result.done;
+  const searching = !result.done && !failed; // a failed job never finishes its products: stop the spinners
 
   return (
     <section className="section" id="product-panel" role="tabpanel" aria-labelledby={`ptab-${index}`} aria-label={result.product} tabIndex={-1}>
@@ -172,9 +188,17 @@ function ProductSection({ result, index, jobId, rf, view, onOpen, clearFilters, 
         <h2 className="section-title">
           {result.product}
           {result.location && <span className="badge badge-primary loc-badge" title={result.location}><MapPin size={ICON.sm} /><span>{result.location}</span></span>}
-          <span className="section-count">{rows.length === result.suppliers.length ? result.suppliers.length : `${rows.length} of ${result.suppliers.length}`}</span>
-          {searching && <span className="badge badge-neutral"><Loader2 size={ICON.sm} className="spin" />Searching…</span>}
+          {!(searching && result.suppliers.length === 0) && (
+            <span className="section-count">{rows.length === result.suppliers.length ? result.suppliers.length : `${rows.length} of ${result.suppliers.length}`}</span>
+          )}
         </h2>
+        {searching && (
+          <span className="sec-status" role="status">
+            <Loader2 size={ICON.md} className="spin" />
+            {result.suppliers.length === 0 ? "Looking for suppliers…" : `Verifying more… ${result.suppliers.length} found so far`}
+          </span>
+        )}
+        {searching && <span className="sec-progress" aria-hidden="true" />}
       </div>
       <div className="section-body">
         {result.suppliers.length === 0 && searching && (
@@ -184,7 +208,12 @@ function ProductSection({ result, index, jobId, rf, view, onOpen, clearFilters, 
             ))}
           </div>
         )}
-        {result.suppliers.length === 0 && !searching && (
+        {result.suppliers.length === 0 && failed && !result.done && (
+          <EmptyState icon={CircleAlert} title="This search did not finish">
+            <p>No results were produced for “{result.product}”. See the message above, fix it, then search again.</p>
+          </EmptyState>
+        )}
+        {result.suppliers.length === 0 && !searching && !(failed && !result.done) && (
           <EmptyState icon={Inbox} title="No verified suppliers found">
             <p>Nothing passed verification for “{result.product}”. Try one of these:</p>
             <ul>
@@ -262,7 +291,7 @@ export default function Results({ job, rf, setRf, view, setView, onOpen, error }
       {multi && <ProductRail results={all} active={idx} onSelect={select} />}
       {all[idx] && (
         <ProductSection key={all[idx].product} result={all[idx]} index={idx} jobId={job.id} rf={effective} view={view} onOpen={onOpen}
-                        clearFilters={clearFilters} noFilters={activeResultFilters(rf) === 0}
+                        clearFilters={clearFilters} noFilters={activeResultFilters(rf) === 0} failed={job.status === "failed"}
                         footer={multi ? <Pager results={all} active={idx} onSelect={select} /> : null} />
       )}
       {job.log.length > 0 && (

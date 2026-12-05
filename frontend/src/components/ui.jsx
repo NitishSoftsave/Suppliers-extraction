@@ -10,6 +10,23 @@ export function Tooltip({ text, children, side = "top" }) {
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
   const id = useId();
+  // A tooltip must never outlive the moment it was meant for: any click, key press, scroll or resize closes it.
+  useEffect(() => {
+    if (!pos) return undefined;
+    const hide = () => setPos(null);
+    document.addEventListener("pointerdown", hide, true);
+    document.addEventListener("keydown", hide, true);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    window.addEventListener("blur", hide);
+    return () => {
+      document.removeEventListener("pointerdown", hide, true);
+      document.removeEventListener("keydown", hide, true);
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+      window.removeEventListener("blur", hide);
+    };
+  }, [pos]);
   if (!text) return children;
   const show = () => {
     const r = ref.current?.getBoundingClientRect();
@@ -20,7 +37,8 @@ export function Tooltip({ text, children, side = "top" }) {
   return (
     <>
       <span ref={ref} className="tip-wrap" aria-describedby={pos ? id : undefined}
-            onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)}>
+            onMouseEnter={show} onMouseLeave={() => setPos(null)} onBlur={() => setPos(null)}
+            onFocus={(e) => { if (e.target.matches?.(":focus-visible")) show(); }}>
         {children}
       </span>
       {pos && createPortal(
