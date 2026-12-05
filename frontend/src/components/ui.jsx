@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Info, Loader2 } from "lucide-react";
 
@@ -48,6 +48,40 @@ export function Button({ variant = "secondary", size, icon: Icon, loading, block
       {loading ? <Loader2 size={ICON.md} className="spin" /> : Icon && <Icon size={ICON.md} />}
       {children}
     </button>
+  );
+}
+
+/**
+ * A framed, scrollable viewport. Soft fades at the top / bottom appear only when there is more to scroll to
+ * (so a card is never chopped by a hard edge). `data-top` / `data-bottom` drive the fades in CSS.
+ */
+export function ScrollFrame({ children, label }) {
+  const ref = useRef(null);
+  const [edge, setEdge] = useState({ top: true, bottom: true });
+  const check = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const top = el.scrollTop <= 2;
+    const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    setEdge((e) => (e.top === top && e.bottom === bottom ? e : { top, bottom }));
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    check();
+    const ro = new ResizeObserver(check); // card heights change as AI summaries load
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [check]);
+  return (
+    <div className="scroll-wrap" data-top={edge.top} data-bottom={edge.bottom}>
+      <div ref={ref} className="cards-scroll" tabIndex={0} role="region" aria-label={label} onScroll={check}>
+        {children}
+      </div>
+      <span className="fade fade-top" aria-hidden="true" />
+      <span className="fade fade-bottom" aria-hidden="true" />
+    </div>
   );
 }
 

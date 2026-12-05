@@ -1,7 +1,8 @@
+import { useLayoutEffect, useRef } from "react";
 import { Camera, Landmark, MapPin, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Type, X } from "lucide-react";
 import MultiSelect from "./MultiSelect.jsx";
 import { Button, IconButton, ICON, InfoTip, Segmented, Switch } from "./ui.jsx";
-import { DEFAULT_FORM, activeSearchFilters } from "../lib.js";
+import { DEFAULT_FORM, activeSearchFilters, parseProducts } from "../lib.js";
 
 const MODES = [
   { value: "text", label: "Product name", icon: Type },
@@ -11,7 +12,18 @@ const MODES = [
 /** Left panel: everything that defines a search. Changing these never calls the API; only "Find suppliers" does. */
 export default function SearchPanel({ form, patch, states, cities, running, open, onClose, onSubmit }) {
   const active = activeSearchFilters(form);
-  const lines = form.productsText.split("\n").map((p) => p.trim()).filter(Boolean).length;
+  const typed = form.productsText.split("\n").filter((p) => p.trim()).length;
+  const lines = parseProducts(form.productsText).length;
+  const repeats = typed - lines;
+
+  // The box grows with what you type (up to ~6 lines), then scrolls inside.
+  const area = useRef(null);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [form.productsText, form.mode, open]);
 
   function removeFilter(f) {
     if (f.kind === "state") patch({ states: form.states.filter((x) => x !== f.value) });
@@ -46,10 +58,11 @@ export default function SearchPanel({ form, patch, states, cities, running, open
                 <span>Products to source</span>
                 <span className="field-hint">{lines} {lines === 1 ? "product" : "products"}</span>
               </label>
-              <textarea id="products" className="textarea" rows={3} title="Ctrl+Enter to search" value={form.productsText}
+              <textarea id="products" ref={area} className="textarea" rows={3} title="Ctrl+Enter to search" value={form.productsText}
                         placeholder={"Ring rolling\nForgings in Pune\nSteel sheets in Karnataka or Maharashtra"}
                         onChange={(e) => patch({ productsText: e.target.value })}
                         onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") onSubmit(e); }} />
+              {repeats > 0 && <span className="field-hint field-warn">{repeats} repeated {repeats === 1 ? "line is" : "lines are"} ignored.</span>}
               <span className="field-hint">One per line. A place in the line (“Forgings in Pune”) overrides the location below.</span>
             </div>
           )}
@@ -65,8 +78,11 @@ export default function SearchPanel({ form, patch, states, cities, running, open
 
           <div className="panel-group">
             <div className="group-title">Results</div>
-            <div className="field">
-              <label className="field-label" htmlFor="limit">Suppliers per product <span className="field-hint">max 50</span></label>
+            <div className="field-row">
+              <label className="field-label" htmlFor="limit">
+                <span>Suppliers per product</span>
+                <span className="field-hint">1 to 50</span>
+              </label>
               <div className="stepper">
                 <button type="button" aria-label="Fewer suppliers" disabled={Number(form.limit) <= 1} onClick={() => setLimit(Number(form.limit) - 1)}><Minus size={ICON.md} /></button>
                 <input id="limit" type="number" min={1} max={50} value={form.limit}

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CircleAlert, Factory, KeyRound, Search, ShieldCheck, SlidersHorizontal, Sparkles, Type, WifiOff } from "lucide-react";
+import { CircleAlert, Factory, KeyRound, MapPin, Moon, Phone, Search, ShieldCheck, SlidersHorizontal, Sparkles, Sun, Type, WifiOff } from "lucide-react";
 import { api } from "./api.js";
 import ImageSearch from "./components/ImageSearch.jsx";
 import Results from "./components/Results.jsx";
 import SearchPanel from "./components/SearchPanel.jsx";
 import SupplierDrawer from "./components/SupplierDrawer.jsx";
 import { Banner, ICON, IconButton, Tooltip } from "./components/ui.jsx";
-import { useApiOnce, useJobPolling, usePersistentState } from "./hooks.js";
-import { DEFAULT_FORM, DEFAULT_RF, toOptions } from "./lib.js";
+import { useApiOnce, useJobPolling, usePersistentState, useTheme } from "./hooks.js";
+import { DEFAULT_FORM, DEFAULT_RF, parseProducts, toOptions } from "./lib.js";
 
 const LAST_JOB = "sf.lastJob";
 const MAX_PRODUCTS = 10; // SearchRequest.products max_length
@@ -25,21 +25,55 @@ function ApiStatus({ health, failed }) {
 
 const EXAMPLES = ["Ring rolling", "Forgings in Pune", "Steel sheets in Karnataka or Maharashtra", "CNC machined components"];
 
+/** Decorative sample result (a made-up company, labelled "Example") so the first screen shows what a result looks like. */
+function HeroPreview() {
+  return (
+    <div className="hp" aria-hidden="true">
+      <span className="hp-label">Example result</span>
+      <div className="hp-card">
+        <div className="hp-top">
+          <span className="hp-av">AF</span>
+          <div className="hp-id"><b>Apex Forgings Pvt Ltd</b><span><MapPin size={12} />Pune, Maharashtra · Since 1998</span></div>
+          <span className="hp-score"><span>86</span></span>
+        </div>
+        <div className="hp-badges"><span className="ok"><ShieldCheck size={12} />Confirmed</span><span><Factory size={12} />Manufacturer</span></div>
+        <div className="hp-quote"><b>CONFIRMED ON THEIR WEBSITE</b><p>“Lists ring rolling and open-die forging among its in-house processes.”</p></div>
+        <div className="hp-tags"><span>Ring rolling</span><span>Open-die forging</span><span>+4</span></div>
+        <div className="hp-ai"><Sparkles size={14} /><b>AI SUMMARY</b><p>Forging manufacturer in Pune. Its website lists the exact process you searched for.</p></div>
+      </div>
+      <span className="hp-chip c1"><Phone size={14} />Phone and email found</span>
+      <span className="hp-chip c2"><ShieldCheck size={14} />Checked on own website</span>
+    </div>
+  );
+}
+
 function Hero({ onExample }) {
   return (
     <section className="hero">
-      <h2>Find Indian manufacturers that can make <em style={{ fontStyle: "normal", color: "var(--primary)" }}>and deliver</em> your product</h2>
-      <p>Describe what you need, or search by photo. Every company is checked against its own website, so you get a short list you can call, not keyword matches.</p>
-      <div className="hero-steps">
-        <div className="hero-step"><Type size={ICON.lg} /><div><b>1. Describe it</b><span>Product, process or part. Add a place if it matters.</span></div></div>
-        <div className="hero-step"><ShieldCheck size={ICON.lg} /><div><b>2. We verify it</b><span>Capability and contacts are confirmed on each company's own site.</span></div></div>
-        <div className="hero-step"><Sparkles size={ICON.lg} /><div><b>3. Review with AI</b><span>An AI Summary explains why each company matched.</span></div></div>
+      <span className="hero-orb" aria-hidden="true" />
+      <div className="hero-grid">
+        <div className="hero-copy">
+          <span className="hero-eyebrow"><Sparkles size={ICON.md} /> AI proposes. Code verifies. You decide.</span>
+          <h2>Find Indian manufacturers that can make <span className="grad">and deliver</span> your product</h2>
+          <p>Describe what you need, or search by photo. Every company is checked against its own website, so you get a short list you can call, not keyword matches.</p>
+          <div className="hero-stats">
+            <span className="hero-stat"><ShieldCheck size={ICON.md} />Verified on own websites</span>
+            <span className="hero-stat"><MapPin size={ICON.md} />India-only suppliers</span>
+            <span className="hero-stat"><Sparkles size={ICON.md} />AI explains every match</span>
+          </div>
+          <div className="hero-try">
+            <span className="lbl">Try:</span>
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" onClick={() => onExample(ex)}><Search size={ICON.sm} />{ex}</button>
+            ))}
+          </div>
+        </div>
+        <HeroPreview />
       </div>
-      <div className="active-chips">
-        <span className="field-hint">Try:</span>
-        {EXAMPLES.map((ex) => (
-          <button key={ex} type="button" className="btn btn-secondary btn-sm" onClick={() => onExample(ex)}><Search size={ICON.sm} />{ex}</button>
-        ))}
+      <div className="hero-steps">
+        <div className="hero-step"><span className="step-ico"><Type size={ICON.lg} /></span><div><b>1. Describe it</b><span className="d">Product, process or part. Add a place if it matters.</span></div></div>
+        <div className="hero-step"><span className="step-ico"><ShieldCheck size={ICON.lg} /></span><div><b>2. We verify it</b><span className="d">Capability and contacts are confirmed on each company's own site.</span></div></div>
+        <div className="hero-step"><span className="step-ico"><Sparkles size={ICON.lg} /></span><div><b>3. Review with AI</b><span className="d">An AI Summary explains why each company matched.</span></div></div>
       </div>
     </section>
   );
@@ -54,6 +88,7 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [sel, setSel] = useState(null); // { product, name } of the supplier open in the drawer
+  const [theme, toggleTheme] = useTheme();
 
   const [health, healthFailed] = useApiOnce("/health", null);
   const [states] = useApiOnce("/states", []);
@@ -82,7 +117,7 @@ export default function App() {
     e?.preventDefault();
     if (form.mode !== "text" || running) return;
     setError("");
-    const products = form.productsText.split("\n").map((p) => p.trim()).filter(Boolean);
+    const products = parseProducts(form.productsText);
     if (!products.length) return setError("Enter at least one product (one per line).");
     if (products.length > MAX_PRODUCTS) return setError(`Search up to ${MAX_PRODUCTS} products at a time.`);
     setSubmitting(true);
@@ -112,12 +147,17 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark"><Factory size={ICON.lg} /></span>
           <div>
-            <div className="brand-name">Supplier Finder</div>
+            <div className="brand-name">Supplier<em>Finder</em></div>
             <div className="brand-sub">Verified Indian manufacturers</div>
           </div>
         </div>
         <span className="topbar-spacer" />
         <ApiStatus health={health} failed={healthFailed} />
+        <Tooltip text={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} side="bottom">
+          <button type="button" className="theme-btn" aria-label="Toggle colour theme" onClick={toggleTheme}>
+            {theme === "dark" ? <Sun size={ICON.md} /> : <Moon size={ICON.md} />}
+          </button>
+        </Tooltip>
       </header>
 
       <div className="layout">

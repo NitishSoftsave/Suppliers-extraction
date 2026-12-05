@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Calendar, ExternalLink, MapPin, PanelRightOpen, Quote } from "lucide-react";
+import { Calendar, ExternalLink, MapPin, PanelRightOpen } from "lucide-react";
 import AiSummary from "./AiSummary.jsx";
-import { CapabilityBadge, Contact, ScoreBadge, TypeBadge } from "./SupplierBits.jsx";
+import { Avatar, CapabilityBadge, Contact, EvidenceQuote, ScoreBadge, TypeBadge } from "./SupplierBits.jsx";
 import { Button, ICON, Tooltip } from "./ui.jsx";
 import { locationOf } from "../lib.js";
 
@@ -25,14 +25,15 @@ export default function SupplierCard({ s, rank, jobId, product, done, onOpen }) 
   const extra = (s.processes?.length || 0) + (s.materials?.length || 0) - tags.length;
 
   return (
-    <article className="card" ref={ref}>
+    <article className="card" ref={ref} data-cap={s.capability} style={{ "--i": Math.min(rank - 1, 8) }}>
       <div className="card-head">
-        <span className="rank" aria-label={`Rank ${rank}`}>{rank}</span>
+        <Avatar name={s.name} />
         <div className="card-title">
           <button type="button" className="card-name" onClick={() => onOpen(s)}>{s.name}</button>
           <div className="card-badges">
             <CapabilityBadge value={s.capability} />
             <TypeBadge value={s.business_type} />
+            <span className="rank-tag" aria-label={`Rank ${rank}`}>#{rank}</span>
           </div>
         </div>
         <ScoreBadge score={s.score} />
@@ -50,9 +51,7 @@ export default function SupplierCard({ s, rank, jobId, product, done, onOpen }) 
       </div>
       {s.contact_source && (s.phone || s.email) && <span className="src-note">Contacts from: {s.contact_source}</span>}
 
-      {s.capability_evidence && (
-        <div className="evidence"><Quote size={ICON.md} style={{ flex: "none", color: "var(--text-3)" }} /><q>{s.capability_evidence}</q></div>
-      )}
+      {s.capability_evidence && <EvidenceQuote text={s.capability_evidence} capability={s.capability} />}
       {tags.length > 0 && (
         <div className="tags">
           {tags.map((t) => <span key={t} className="tag" title={t}>{t}</span>)}
@@ -60,7 +59,7 @@ export default function SupplierCard({ s, rank, jobId, product, done, onOpen }) 
         </div>
       )}
 
-      <AiSummary jobId={jobId} product={product} name={s.name} enabled={done && seen} />
+      <AiSummary jobId={jobId} product={product} name={s.name} enabled={done && seen} done={done} />
 
       <div className="card-foot">
         <Button variant="primary" size="sm" icon={PanelRightOpen} onClick={() => onOpen(s)}>View details</Button>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api.js";
+import { ApiError, api } from "./api.js";
 
 export function useDebounce(value, ms = 250) {
   const [v, setV] = useState(value);
@@ -88,6 +88,9 @@ function enqueue(fn) {
 }
 
 const summaryKey = (jobId, product, name) => `${jobId}|${product}|${name}`;
+// Set when the server answers "Not Found" for the summary route (backend older than this page): stop asking for
+// every card (that is dozens of failing requests) until the user presses Retry.
+let backendOutdated = false;
 
 /**
  * AI Summary for one supplier. Only fetches while `enabled` (card visible / drawer open and the
@@ -103,18 +106,37 @@ export function useSummary({ jobId, product, name, enabled }) {
     if (!enabled) return undefined;
     if (summaryCache.has(key)) { setState({ status: "ready", data: summaryCache.get(key) }); return undefined; }
     let alive = true;
+    if (backendOutdated) { setState({ status: "error", message: "Not Found", outdated: true }); return undefined; }
     setState({ status: "loading" });
     let p = summaryPending.get(key);
     if (!p) {
-      p = enqueue(() => api.post(`/searches/${jobId}/summary`, { product, supplier: name }));
+      p = enqueue(() => {
+        if (backendOutdated) return Promise.reject(new ApiError("Not Found", 404));
+        return api.post(`/searches/${jobId}/summary`, { product, supplier: name });
+      });
       summaryPending.set(key, p);
       p.then((d) => summaryCache.set(key, d)).catch(() => {}).finally(() => summaryPending.delete(key));
     }
     p.then((data) => alive && setState({ status: "ready", data }))
-      .catch((e) => alive && setState({ status: "error", message: e.message }));
+      .catch((e) => {
+        const outdated = e.status === 404 && /^not found$/i.test(e.message); // route missing = backend older than this page
+        if (outdated) backendOutdated = true;
+        if (alive) setState({ status: "error", message: e.message, outdated });
+      });
     return () => { alive = false; };
   }, [key, enabled, attempt, jobId, product, name]);
 
-  const retry = useCallback(() => { summaryCache.delete(key); setAttempt((n) => n + 1); }, [key]);
+  const retry = useCallback(() => { backendOutdated = false; summaryCache.delete(key); setAttempt((n) => n + 1); }, [key]);
   return { ...state, retry };
+}
+
+/** Light / dark theme. First visit follows the OS; the choice is remembered. Sets data-theme on <html>. */
+export function useTheme() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "light");
+  const toggle = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("sf.theme", theme); } catch { /* storage disabled */ }
+  }, [theme]);
+  return [theme, toggle];
 }

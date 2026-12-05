@@ -8,13 +8,14 @@ import { Button, ICON, InfoTip, Skeleton } from "./ui.jsx";
  * Collapsed = overview + a two-line "Why this company?". Expanded = full text, highlights, gaps.
  * Loads lazily (`enabled`) and never blocks the results around it.
  */
-export default function AiSummary({ jobId, product, name, enabled, defaultOpen = false }) {
+export default function AiSummary({ jobId, product, name, enabled, done, defaultOpen = false }) {
   const s = useSummary({ jobId, product, name, enabled });
   const [open, setOpen] = useState(defaultOpen);
   const d = s.data;
 
   return (
     <section className="ai" aria-label="AI Summary" aria-busy={s.status === "loading"}>
+      <div className="ai-inner">
       <div className="ai-head">
         <span className="ai-icon"><Sparkles size={ICON.md} /></span>
         <span className="ai-title">AI Summary</span>
@@ -25,11 +26,11 @@ export default function AiSummary({ jobId, product, name, enabled, defaultOpen =
         )}
       </div>
 
-      {s.status === "idle" && !enabled && (
+      {s.status === "idle" && !done && (
         <p className="ai-note"><Sparkles size={ICON.sm} /> The summary is written once this search finishes.</p>
       )}
 
-      {(s.status === "loading" || (s.status === "idle" && enabled)) && (
+      {(s.status === "loading" || (s.status === "idle" && done)) && (
         <div className="ai-skel" role="status" aria-label="Generating AI summary">
           <Skeleton h={11} />
           <Skeleton h={11} w="92%" />
@@ -39,7 +40,14 @@ export default function AiSummary({ jobId, product, name, enabled, defaultOpen =
 
       {s.status === "error" && (
         <div className="ai-error">
-          <CircleAlert size={ICON.md} /> Summary unavailable right now. The company details below are unaffected.
+          <div className="ai-error-msg">
+            <CircleAlert size={ICON.md} />
+            <span>
+              {s.outdated
+                ? "The backend is running an older version without AI Summary. Restart it, then retry."
+                : "Summary unavailable right now. The company details are unaffected."}
+            </span>
+          </div>
           <Button size="sm" icon={RotateCcw} onClick={s.retry}>Retry</Button>
         </div>
       )}
@@ -81,6 +89,7 @@ export default function AiSummary({ jobId, product, name, enabled, defaultOpen =
           </button>
         </>
       )}
+      </div>
     </section>
   );
 }

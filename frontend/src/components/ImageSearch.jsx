@@ -36,6 +36,11 @@ const KIND = {
  * Photo -> AI identification -> human review -> supplier search.
  * `options` are the shared search options; `onJob(job)` starts polling the search.
  */
+/** The photo area: a label (click to browse) while empty, a plain box once a photo is shown. */
+function Zone({ children, ...rest }) {
+  return rest.className.includes("empty") ? <label {...rest}>{children}</label> : <div {...rest}>{children}</div>;
+}
+
 export default function ImageSearch({ options, onJob, busy }) {
   const [image, setImage] = useState(null); // data URL
   const [ident, setIdent] = useState(null);
@@ -148,21 +153,33 @@ export default function ImageSearch({ options, onJob, busy }) {
 
       {!camera && (
         <div className="imgrow">
-          <div className={`dropzone ${over ? "over" : ""}`}
-               onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-               onDragLeave={() => setOver(false)}
-               onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files[0]); }}>
+          <Zone className={`dropzone ${image ? "" : "empty"} ${over ? "over" : ""}`}
+                onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+                onDragLeave={() => setOver(false)}
+                onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files[0]); }}>
             {image
               ? <img src={image} alt="Uploaded item" />
-              : <><ImagePlus size={28} /><b>Drop an image here</b><span className="field-hint">A part, product or machine</span></>}
-          </div>
+              : <>
+                  <input type="file" accept="image/*" className="sr-only"
+                         onChange={(e) => { onFile(e.target.files[0]); e.target.value = ""; }} />
+                  <span className="dz-ico"><ImagePlus size={26} /></span>
+                  <b>Drop a photo here</b>
+                  <span>or <u>browse files</u></span>
+                  <span className="field-hint">JPG, PNG or WebP. A part, product or machine.</span>
+                </>}
+          </Zone>
 
           <div className="review">
             {loading && <Banner tone="info" icon={Loader2} title="Identifying the item…">The AI is looking at your photo. Nothing is searched yet.</Banner>}
             {!a && !loading && (
-              <Banner tone="info" icon={ScanSearch} title="How it works">
-                The AI identifies the item, <b>you confirm or correct it</b>, then the supplier search runs.
-              </Banner>
+              <div className="how">
+                <div className="how-title"><ScanSearch size={ICON.md} /> How photo search works</div>
+                <ol className="how-steps">
+                  <li><span className="n">1</span><div><b>Upload or take a photo</b><span className="d">A part, a finished product or a machine.</span></div></li>
+                  <li><span className="n">2</span><div><b>The AI identifies it</b><span className="d">It names the item and suggests the process and material. Nothing is searched yet.</span></div></li>
+                  <li><span className="n">3</span><div><b>You confirm or correct it</b><span className="d">Then we find suppliers and check each one on its own website.</span></div></li>
+                </ol>
+              </div>
             )}
             {a && (
               <>

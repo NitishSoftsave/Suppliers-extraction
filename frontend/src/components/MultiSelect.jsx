@@ -28,6 +28,14 @@ export default function MultiSelect({ label, icon: Icon, options, value, onChang
 
   useEffect(() => setActive(0), [q, open]);
 
+  // Keep the newest chip (and the typing field) in view when the chip area is capped and scrolls.
+  const chips = useRef(null);
+  const count = useRef(value.length);
+  useEffect(() => {
+    if (value.length > count.current && chips.current) chips.current.scrollTop = chips.current.scrollHeight;
+    count.current = value.length;
+  }, [value.length]);
+
   // Position the list under (or above) the control; follow it on scroll / resize.
   useLayoutEffect(() => {
     if (!open) return undefined;
@@ -76,21 +84,33 @@ export default function MultiSelect({ label, icon: Icon, options, value, onChang
 
   return (
     <div className="field" ref={root} onBlur={onBlur}>
-      {label && <label className="field-label" htmlFor={id}>{label}</label>}
-      <div className="ms-control" ref={control} onClick={() => { input.current?.focus(); setOpen(true); }}>
-        {Icon && <Icon size={ICON.md} />}
-        {value.map((v) => (
-          <span className="chip" key={v}>
-            <span>{v}</span>
-            <button type="button" aria-label={`Remove ${v}`} onMouseDown={(e) => e.preventDefault()}
-                    onClick={(e) => { e.stopPropagation(); toggle(v); }}><X size={12} /></button>
-          </span>
-        ))}
-        <input id={id} ref={input} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list"
-               value={q} placeholder={value.length ? "" : placeholder} autoComplete="off"
-               onChange={(e) => { const v = e.target.value; if (creatable && v.endsWith(",")) commit(v); else { setQ(v); setOpen(true); } }}
-               onKeyDown={onKey} onFocus={() => setOpen(true)} />
-        <ChevronDown size={ICON.md} className="ms-caret" />
+      {label && (
+        <div className="field-label">
+          <label htmlFor={id}>{label}</label>
+          {value.length > 0 && (
+            <span className="ms-meta">
+              <span className="ms-count">{value.length} selected</span>
+              <button type="button" className="ms-clear" onClick={() => { onChange([]); setQ(""); }}>Clear</button>
+            </span>
+          )}
+        </div>
+      )}
+      <div className={`ms-control ${value.length ? "has-value" : ""}`} ref={control} onClick={() => { input.current?.focus(); setOpen(true); }}>
+        {Icon && <Icon size={ICON.md} className="ms-ico" />}
+        <div className="ms-chips" ref={chips}>
+          {value.map((v) => (
+            <span className="chip" key={v}>
+              <span>{v}</span>
+              <button type="button" aria-label={`Remove ${v}`} onMouseDown={(e) => e.preventDefault()}
+                      onClick={(e) => { e.stopPropagation(); toggle(v); }}><X size={12} /></button>
+            </span>
+          ))}
+          <input id={id} ref={input} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list"
+                 value={q} placeholder={value.length ? "" : placeholder} autoComplete="off"
+                 onChange={(e) => { const v = e.target.value; if (creatable && v.endsWith(",")) commit(v); else { setQ(v); setOpen(true); } }}
+                 onKeyDown={onKey} onFocus={() => setOpen(true)} />
+        </div>
+        <ChevronDown size={ICON.md} className={`ms-caret ${open ? "flip" : ""}`} />
       </div>
       {open && rect && createPortal(
         <ul id={`${id}-list`} role="listbox" aria-multiselectable="true" className="ms-list" style={rect}

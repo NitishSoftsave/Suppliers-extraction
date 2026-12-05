@@ -1,6 +1,18 @@
 /** Pure helpers: labels, formatting and client-side result filtering. No React in here. */
 
 export const hostOf = (url) => (url || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+/** "+91 98765 43210; 044 2652 3364" -> ["+91 98765 43210", "044 2652 3364"]. Display only: the stored value is never changed. */
+export const splitPhones = (v) => (v || "").split(/\s*(?:[;/|\n]|,\s)\s*/).map((x) => x.trim()).filter(Boolean);
+/** Textarea -> product list: one per non-empty line, repeats (any capitalisation) dropped. Used for the count and the search. */
+export function parseProducts(text) {
+  const seen = new Set();
+  return (text || "").split("\n").map((p) => p.trim()).filter((p) => {
+    const k = p.toLowerCase();
+    if (!p || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 export const locationOf = (s) => [s.city, s.state].filter(Boolean).join(", ");
 
 /** Capability verdict -> label, colour tone and the plain-English meaning shown in tooltips. */
@@ -22,9 +34,9 @@ export const scoreTier = (n) => (n >= 70 ? "hi" : n >= 45 ? "mid" : "lo");
 export const SCORE_TIP = "Reliability score (0-100): capability proof, GSTIN, certifications, contacts, delivery details and more.";
 
 export const SORTS = [
-  { value: "best", label: "Best match" },
-  { value: "score", label: "Highest score" },
-  { value: "name", label: "Name A-Z" },
+  { value: "best", label: "Best match", hint: "Strongest capability proof first" },
+  { value: "score", label: "Highest score", hint: "Reliability score, high to low" },
+  { value: "name", label: "Name A-Z", hint: "Alphabetical by company" },
 ];
 
 export const DEFAULT_FORM = {
