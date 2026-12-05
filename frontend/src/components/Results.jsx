@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpDown, BadgeCheck, CircleAlert, CircleCheck, CircleX, Inbox,
-  LayoutGrid, ListFilter, Loader2, MapPin, RotateCcw, Search, SearchX, SlidersHorizontal, Table2, Terminal, X,
+  LayoutGrid, ListFilter, Loader2, MapPin, RotateCcw, Search, SearchX, SlidersHorizontal, Table2, X,
 } from "lucide-react";
 import MultiSelect from "./MultiSelect.jsx";
 import Select from "./Select.jsx";
@@ -293,12 +293,6 @@ export default function Results({ job, rf, setRf, view, setView, onOpen, error }
         <ProductSection key={all[idx].product} result={all[idx]} index={idx} jobId={job.id} rf={effective} view={view} onOpen={onOpen}
                         clearFilters={clearFilters} noFilters={activeResultFilters(rf) === 0} failed={job.status === "failed"}
                         footer={multi ? <Pager results={all} active={idx} onSelect={select} /> : null} />
-      )}
-      {job.log.length > 0 && (
-        <details className="log">
-          <summary><Terminal size={ICON.md} /> Activity log <span className="muted">({job.log.length} steps)</span></summary>
-          <pre>{job.log.join("\n")}</pre>
-        </details>
       )}
     </>
   );

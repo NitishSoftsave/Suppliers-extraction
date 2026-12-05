@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Camera, Landmark, ListFilter, MapPin, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Type, X } from "lucide-react";
 import MultiSelect from "./MultiSelect.jsx";
 import { Button, IconButton, ICON, InfoTip, Segmented, Switch } from "./ui.jsx";
@@ -24,6 +24,26 @@ export default function SearchPanel({ form, patch, states, cities, running, open
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight + 2}px`;
   }, [form.productsText, form.mode, open]);
+
+  // Phones / tablets: the panel is an off-canvas drawer. While it is open the page behind must not scroll,
+  // and Escape closes it. (The lock is released if the window grows past the drawer breakpoint.)
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open || typeof window.matchMedia !== "function") return undefined;
+    const mq = window.matchMedia("(max-width: 900px)");
+    const before = document.body.style.overflow;
+    const sync = () => { document.body.style.overflow = mq.matches ? "hidden" : before; };
+    const onKey = (e) => { if (e.key === "Escape" && mq.matches) closeRef.current(); };
+    sync();
+    mq.addEventListener("change", sync);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      mq.removeEventListener("change", sync);
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = before;
+    };
+  }, [open]);
 
   function removeFilter(f) {
     if (f.kind === "state") patch({ states: form.states.filter((x) => x !== f.value) });

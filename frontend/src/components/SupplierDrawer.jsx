@@ -66,7 +66,13 @@ export default function SupplierDrawer({ s, jobId, product, done, onClose }) {
     };
   }, []);
 
-  const pick = (id) => { setTab(id); bodyRef.current?.scrollTo({ top: 0 }); };
+  const pick = (id) => {
+    setTab(id);
+    bodyRef.current?.scrollTo({ top: 0 });
+    // Small / short screens: the whole drawer scrolls (sticky tabs), so bring the new tab's content back under the tab bar.
+    const a = asideRef.current, tabsEl = a?.querySelector(".dtabs");
+    if (a && tabsEl && a.scrollTop > tabsEl.offsetTop) a.scrollTo({ top: tabsEl.offsetTop });
+  };
 
   const loc = locationOf(s);
   const ownHost = s.website ? hostOf(s.website) : null;

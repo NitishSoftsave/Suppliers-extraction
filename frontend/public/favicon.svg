@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="SupplierFinder">
+  <defs>
+    <linearGradient id="smoke" gradientUnits="userSpaceOnUse" x1="395" y1="150" x2="534" y2="120"><stop offset="0" stop-color="#e9b43c"/><stop offset=".45" stop-color="#f6c64b"/><stop offset="1" stop-color="#cf9423"/></linearGradient>
+    <linearGradient id="check" gradientUnits="userSpaceOnUse" x1="405" y1="430" x2="500" y2="361"><stop offset="0" stop-color="#e0a82c"/><stop offset="1" stop-color="#f6c64b"/></linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="50" y="85" width="570" height="425">
+      <rect x="50" y="85" width="570" height="425" fill="#fff"/>
+      <circle cx="448" cy="392" r="105" fill="#000"/>
+      <rect x="161.5" y="340" width="30" height="31.5" fill="#000"/>
+      <rect x="208" y="340" width="30" height="31.5" fill="#000"/>
+      <rect x="255" y="340" width="29.5" height="31.5" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="48" height="48" rx="11" fill="#071f34"/>
+  <!-- logo mark without the orbit swoosh (same geometry as src/components/BrandMark.jsx), scaled into the tile -->
+  <g transform="translate(5 7.5) scale(0.0797) translate(-108 -94)">
+    <g fill="#f5f2ec">
+      <g mask="url(#cut)">
+        <path d="M115 315L234 243.5V299L321.5 243.5V299L381 264V400L350 386C270 410 190 430 115 439Z"/>
+        <path d="M392.5 212.5H451.5L456.5 330H386Z"/>
+      </g>
+      <path d="M392.5 202.5V192Q392.5 183 401 183H445Q451 183 451 190V202.5Z"/>
+    </g>
+    <path d="M393.5 189C396 160 420 138 455 130C490 124 515 118 534 94C532 125 520 150 500 163C480 175 455 172 435 165C418 160 405 168 393.5 189Z" fill="url(#smoke)"/>
+    <circle cx="448" cy="392" r="82" fill="none" stroke="#f5f2ec" stroke-width="26"/>
+    <path d="M525 450L562 498" fill="none" stroke="#f5f2ec" stroke-width="34" stroke-linecap="round"/>
+    <path d="M405 391L438.5 426.5L497.5 361.5" fill="none" stroke="url(#check)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

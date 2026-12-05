@@ -6,22 +6,12 @@ import Results from "./components/Results.jsx";
 import SearchPanel from "./components/SearchPanel.jsx";
 import SupplierDrawer from "./components/SupplierDrawer.jsx";
 import { Banner, ICON, IconButton, Tooltip } from "./components/ui.jsx";
+import BrandMark from "./components/BrandMark.jsx";
 import { useApiOnce, useJobPolling, usePersistentState, useTheme } from "./hooks.js";
 import { DEFAULT_FORM, DEFAULT_RF, parseProducts, toOptions } from "./lib.js";
 
 const LAST_JOB = "sf.lastJob";
 const MAX_PRODUCTS = 10; // SearchRequest.products max_length
-
-function ApiStatus({ health, failed }) {
-  let cls = "", text = "Connecting…", tip = "Checking the backend";
-  if (failed) { cls = "down"; text = "API offline"; tip = "The backend isn't reachable on port 8000."; }
-  else if (health) {
-    const ok = health.openai_configured && health.serper_configured;
-    cls = ok ? "ok" : "warn"; text = ok ? "API ready" : "API keys missing";
-    tip = ok ? "Backend is running and both API keys are set." : "Set OPENAI_API_KEY and SERPER_API_KEY in backend/.env.";
-  }
-  return <Tooltip text={tip} side="bottom"><span className={`api-pill ${cls}`} tabIndex={0}><i /><span>{text}</span></span></Tooltip>;
-}
 
 const EXAMPLES = ["Ring rolling", "Forgings in Pune", "Steel sheets in Karnataka or Maharashtra", "CNC machined components"];
 
@@ -145,14 +135,13 @@ export default function App() {
       <header className="topbar">
         <span className="menu-btn"><IconButton icon={SlidersHorizontal} label="Search & filters" onClick={() => setPanelOpen(true)} /></span>
         <div className="brand">
-          <span className="brand-mark"><Factory size={ICON.lg} /></span>
+          <span className="brand-mark"><BrandMark height={52} /></span>
           <div>
             <div className="brand-name">Supplier<em>Finder</em></div>
             <div className="brand-sub">Verified Indian manufacturers</div>
           </div>
         </div>
         <span className="topbar-spacer" />
-        <ApiStatus health={health} failed={healthFailed} />
         <Tooltip text={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} side="bottom">
           <button type="button" className="theme-btn" aria-label="Toggle colour theme" onClick={toggleTheme}>
             {theme === "dark" ? <Sun size={ICON.md} /> : <Moon size={ICON.md} />}
