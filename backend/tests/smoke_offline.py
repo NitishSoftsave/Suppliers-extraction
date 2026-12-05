@@ -139,6 +139,42 @@ async def test_fetch():
     await fetcher.close_browser()
 
 
+def test_summary():
+    from app.pipeline import summary
+    from app.schemas import ProductResult, SearchRequest
+    sup = Supplier(name="Bharat Forge Works", city="Pune", state="Maharashtra", website="https://bfw.example",
+                   phone="+91 98400 12345", email="sales@bfw.example", business_type="manufacturer",
+                   capability="confirmed", capability_evidence="We run a 2,000 ton open-die forging press",
+                   capacity="up to 5 tonnes", processes=["forging", "machining"],
+                   certifications=["ISO 9001:2015"], established_year=1998, flags=["Manufacturer"])
+    res = ProductResult(product="Heavy forging in Pune", location="Pune", search_terms=["open die forging"])
+    facts = summary.build_facts(sup, res, SearchRequest(products=["x"]))
+    assert "98400" not in str(facts) and "sales@" not in str(facts), facts  # contact values never sent
+    assert facts["company"]["has_phone"] and facts["company"]["has_email"], facts
+    assert "capacity" in facts["company"] and "address" not in facts["company"], facts  # empty dropped
+    # numbers: kept when they come from the facts, flagged when the model invents them
+    assert summary.ungrounded_numbers("Runs a 2,000 ton press, founded 1998, ISO 9001:2015", facts) == []
+    assert summary.ungrounded_numbers("About 250 employees and ₹120 crore revenue", facts) == ["250", "120"]
+    assert summary.ungrounded_numbers("Serves 3 industries", facts) == ["3"]
+    # unavailable list is computed in code, and employee/revenue are never claimed
+    un = summary.unavailable_fields(sup)
+    assert "Employee count" in un and "Annual revenue" in un and "Phone number" not in un, un
+    assert "Delivery coverage" in un and "Production capacity" not in un, un
+    # deterministic fallback only uses held data
+    overview, why, hl = summary.fallback_summary(sup, res)
+    assert "Pune, Maharashtra" in overview and "makes this product" in why and "2,000 ton" in why, (overview, why)
+    assert any("up to 5 tonnes" in h for h in hl), hl
+    weak = Supplier(name="Weak Co", capability="unverified")
+    _, why2, _ = summary.fallback_summary(weak, res)
+    assert "could not confirm" in why2, why2
+    # same facts -> same cache key; a changed fact -> new key
+    assert summary._key(facts) == summary._key(summary.build_facts(sup, res, SearchRequest(products=["x"])))
+    sup2 = sup.model_copy(update={"capacity": "up to 9 tonnes"})
+    assert summary._key(facts) != summary._key(summary.build_facts(sup2, res, SearchRequest(products=["x"])))
+    print("summary ok")
+
+
 test_validator()
+test_summary()
 asyncio.run(test_fetch())
 print("ALL OK")

@@ -9,12 +9,13 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
+from .pipeline import summary
 from .pipeline.runner import run_job
 from .pipeline.validator import INDIAN_STATES, parse_location
 from .pipeline.usage import new_usage, track
 from .pipeline.vision import ImageError, analyze_image, decode_image
 from .schemas import (ConfirmRequest, Identification, IdentifyRequest, Job, RejectRequest,
-                      SearchRequest)
+                      SearchRequest, SummaryRequest, SupplierSummary)
 
 # Playwright needs subprocess support, which requires the Proactor loop on Windows.
 if sys.platform == "win32":
@@ -90,6 +91,20 @@ def get_search(job_id: str):
     if not job:
         raise HTTPException(404, "Job not found")
     return job
+
+
+@app.post("/api/searches/{job_id}/summary", response_model=SupplierSummary)
+async def supplier_summary(job_id: str, req: SummaryRequest):
+    """AI Summary for one supplier of a search: what it does and why it matched. Grounded in the
+    supplier's verified fields; cached while those fields and the search criteria are unchanged."""
+    job = JOBS.get(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    res = next((r for r in job.results if r.product == req.product), None)
+    sup = next((s for s in res.suppliers if s.name == req.supplier), None) if res else None
+    if not (res and sup):
+        raise HTTPException(404, "Supplier not found in this search")
+    return await summary.get_summary(sup, res, job.request)
 
 
 # ---------- image -> identification -> human review -> supplier search ----------

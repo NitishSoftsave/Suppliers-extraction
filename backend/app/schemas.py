@@ -111,6 +111,14 @@ class CapabilityAssessment(BaseModel):
     established_year: Optional[int]
 
 
+class LLMSupplierSummary(BaseModel):
+    """Shape the LLM must return for the AI Summary (strict structured output)."""
+
+    overview: str  # what the company does, from the supplied facts only
+    why_matched: str  # how it meets THIS search (product, location, capability evidence)
+    highlights: list[str]  # up to 4 short, fact-only bullets
+
+
 class RelevantIndices(BaseModel):
     relevant: list[int]
 
@@ -142,6 +150,22 @@ class Job(BaseModel):
     log: list[str] = []
     error: Optional[str] = None
     usage: dict = {}  # OpenAI tokens (total + per step) and Serper calls for this search
+
+
+# ---------- AI Summary of one supplier ----------
+class SummaryRequest(BaseModel):
+    product: str  # ProductResult.product the supplier is listed under (exactly as in the job)
+    supplier: str  # Supplier.name
+
+
+class SupplierSummary(BaseModel):
+    overview: str
+    why_matched: str
+    highlights: list[str] = []
+    unavailable: list[str] = []  # facts we do not have for this company (computed in code, not by the LLM)
+    generated: bool = True  # False = built from the verified fields only (AI unavailable / failed a check)
+    cached: bool = False
+    usage: dict = {}
 
 
 # ---------- image identification + human verification ----------

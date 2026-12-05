@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from ..config import settings
 from .usage import record_llm
 from ..schemas import (AuditResult, CapabilityAssessment, KnownCompanies, LLMExtraction,
-                       ProductProfile, RelevantIndices, Supplier)
+                       LLMSupplierSummary, ProductProfile, RelevantIndices, Supplier)
 
 log = logging.getLogger(__name__)
 _client: AsyncOpenAI | None = None
@@ -33,7 +33,8 @@ async def _parse(system: str, user: str, fmt):
 
 STEP_NAMES = {"_ExpandOut": "expand_product", "KnownCompanies": "ai_recall",
               "CapabilityAssessment": "capability_check", "RelevantIndices": "maps_filter",
-              "AuditResult": "relevance_audit", "LLMExtraction": "page_extraction"}
+              "AuditResult": "relevance_audit", "LLMExtraction": "page_extraction",
+              "LLMSupplierSummary": "ai_summary"}
 
 
 # ---------- 1. product expansion ----------
@@ -187,6 +188,30 @@ async def audit_relevance(profile: ProductProfile, sups: list[Supplier]) -> list
         log.warning("audit wanted to drop %d/%d, ignoring", len(remove), len(sups))
         return []
     return remove
+
+
+# ---------- AI Summary: a buyer-facing briefing on one already-verified supplier ----------
+SUMMARY_SYSTEM = """You write a short briefing for an industrial buyer about ONE Indian company that
+a search returned. You get a JSON object with the buyer's search ("search") and the facts we hold
+about the company ("company"). Use ONLY those facts.
+- overview: 1-2 sentences, max 45 words. What the company is and does: business type, what it makes,
+  main processes, where it is based. Skip anything not in the facts.
+- why_matched: 1-2 sentences, max 50 words. Explain how this company meets THIS search: name the
+  product searched; cite the capability evidence (the quote or the processes/capacity); if a location
+  was requested say whether it is in that location; mention contacts only if "contact_source" says they
+  come from the company's own website. Be honest about the strength of the match: "confirmed" means its
+  own website shows it makes the product; "likely" means it makes closely related products; "unverified"
+  means we could not confirm it - say that plainly and never claim more.
+- highlights: up to 4 bullets, each max 12 words, each a concrete fact from the data (capacity,
+  certifications, year established, delivery coverage, valid GSTIN, Google rating, custom-drawing work).
+  Fewer is better than padding.
+Hard rules: never invent or estimate anything. No employee counts, revenue, customers, awards, or
+numbers that are not in the facts. Do not mention what is missing. No marketing language, no
+superlatives ("leading", "best"). Plain English."""
+
+
+async def summarize_supplier(payload: str) -> LLMSupplierSummary:
+    return await _parse(SUMMARY_SYSTEM, payload, LLMSupplierSummary)
 
 
 # ---------- 3. page extraction ----------
