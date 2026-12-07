@@ -6,7 +6,6 @@ import Results from "./components/Results.jsx";
 import SearchPanel from "./components/SearchPanel.jsx";
 import SupplierDrawer from "./components/SupplierDrawer.jsx";
 import { Banner, ICON, IconButton, Tooltip } from "./components/ui.jsx";
-import BrandMark from "./components/BrandMark.jsx";
 import { useApiOnce, useJobPolling, usePersistentState, useTheme } from "./hooks.js";
 import { DEFAULT_FORM, DEFAULT_RF, parseProducts, toOptions } from "./lib.js";
 
@@ -135,7 +134,6 @@ export default function App() {
       <header className="topbar">
         <span className="menu-btn"><IconButton icon={SlidersHorizontal} label="Search & filters" onClick={() => setPanelOpen(true)} /></span>
         <div className="brand">
-          <span className="brand-mark"><BrandMark height={52} /></span>
           <div>
             <div className="brand-name">Supplier<em>Finder</em></div>
             <div className="brand-sub">Verified Indian manufacturers</div>
